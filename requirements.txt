@@ -1,0 +1,7 @@
+playwright==1.66.0
+pydantic
+fastapi
+uvicorn
+anthropic>=2.25
+pytest
+ruff
