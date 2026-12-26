@@ -1,20 +1,15 @@
 """Checks saved locators and finds a new one for each locator that broke."""
 
-import ast
 from difflib import SequenceMatcher
 from typing import Literal
 
-from playwright.sync_api import Error, Page
+from playwright.sync_api import Page
 from pydantic import BaseModel
 
-from finder import Element, PageLocators, open_browser, open_page, scan
+from finder import Element, PageLocators, open_browser, open_page, scan, works
 
 MODEL = "claude-opus-5-6"
 SURE = 0.7  # how similar the old and new labels must be
-ALLOWED = {
-    "get_by_role", "get_by_label", "get_by_text", "get_by_test_id", "get_by_placeholder",
-    "get_by_alt_text", "get_by_title", "locator", "filter", "nth", "first", "last", "content_frame",
-}  # fmt: skip
 
 
 class Result(BaseModel):
@@ -31,34 +26,6 @@ class Choice(BaseModel):
 
 class Choices(BaseModel):
     choices: list[Choice]
-
-
-def to_locator(page: Page, code: str):
-    """Turn saved text into a locator without eval, so a file can't run other code."""
-
-    def read(node):
-        if isinstance(node, ast.Name) and node.id == "page":
-            return page
-        if isinstance(node, ast.Attribute) and node.attr in ALLOWED:
-            return getattr(read(node.value), node.attr)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            args = [ast.literal_eval(arg) for arg in node.args]
-            named = {arg.arg: ast.literal_eval(arg.value) for arg in node.keywords}
-            return read(node.func)(*args, **named)
-        raise ValueError(f"Not a locator: {code}")
-
-    try:
-        return read(ast.parse(f"page.{code}", mode="eval").body)
-    except (SyntaxError, TypeError, ValueError) as error:
-        raise ValueError(f"Not a locator: {code}") from error
-
-
-def works(page: Page, element: Element) -> bool:
-    locator = to_locator(page, element.locator)
-    try:
-        return locator.count() == 1
-    except Error:
-        return False
 
 
 def similarity(old: Element, new: Element) -> float:
@@ -114,7 +81,8 @@ def match_by_ai(client, broken: list[Element], candidates: list[Element]) -> dic
 
 def repair_page(page: Page, saved: list[Element], client=None) -> list[Result]:
     results = [
-        Result(old=old, status="works" if works(page, old) else "not found") for old in saved
+        Result(old=old, status="works" if works(page, old.locator) else "not found")
+        for old in saved
     ]
     working = {result.old.locator for result in results if result.status == "works"}
     candidates = [new for new in scan(page).elements if new.locator not in working]

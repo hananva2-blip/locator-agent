@@ -10,7 +10,9 @@ from repair import repair
 
 def find(args):
     args.out.mkdir(parents=True, exist_ok=True)
-    for number, page in enumerate(find_locators(args.url, args.pages), start=1):
+    images = args.out / "images" if args.images else None
+    found = find_locators(args.url, args.pages, images, args.limit)
+    for number, page in enumerate(found, start=1):
         name = f"{number}_{class_name(page)}"
         (args.out / f"{name}.json").write_text(page.model_dump_json(indent=2), encoding="utf-8")
         (args.out / f"{name}.py").write_text(build_page_object(page), encoding="utf-8")
@@ -42,6 +44,8 @@ def main():
     command.add_argument("url")
     command.add_argument("--pages", type=int, default=1, help="also scan linked pages")
     command.add_argument("--out", type=Path, default=Path("pages"))
+    command.add_argument("--limit", type=int, help="only the first elements of each page")
+    command.add_argument("--images", action="store_true", help="save a picture of each element")
     command.set_defaults(run=find)
 
     command = commands.add_parser("repair", help="check a saved .json file against the live page")

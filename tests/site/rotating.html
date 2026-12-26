@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Rotating</title>
+<a href="https://example.com/" class="advert"></a>
+<button id="question"></button>
+<button>Search</button>
+<script>
+  const load = Number(localStorage.load || 0) + 1;
+  localStorage.load = load;
+  document.querySelector(".advert").textContent = ["Books", "Music", "Films"][load % 3];
+  document.querySelector("#question").textContent = ["Weather", "Taxes", "Passport"][load % 3];
+</script>

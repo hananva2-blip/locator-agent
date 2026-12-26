@@ -3,7 +3,8 @@ from types import SimpleNamespace
 import pytest
 
 from finder import open_page, scan
-from repair import Choice, Choices, repair_page, to_locator
+from locator_code import to_locator
+from repair import Choice, Choices, repair_page
 
 
 def number(table, label):
