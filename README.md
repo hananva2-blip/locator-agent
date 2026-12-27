@@ -27,6 +27,8 @@ python main.py find https://example.com --pages 5     # also scan linked pages
 python main.py find https://example.com --images      # also save a picture of each element
 python main.py find https://example.com --limit 150   # a big page: only the first 150 elements
 python main.py repair pages/1_LoginPage.json          # check saved locators
+python main.py repair pages/1_LoginPage.json --fix tests   # and write the new ones in your tests
+python main.py repair                                 # a demo: a shop page that changed
 ```
 
 ## Endpoints
@@ -51,7 +53,7 @@ The service opens any address it is given, so run it on your own machine and not
 1. **Find.** Playwright's accessibility snapshot lists the elements, and `normalize()` picks the best locator for each: test id first, then role and name, and CSS only when there is nothing better. Every locator is checked to match exactly one element.
 2. **Grade.** Locators that depend on a position (`.nth(2)`), on a long number (`7,275,000 articles`) or on a long text such as a headline are marked as not stable. Then the page is loaded again, and a locator that no longer works, such as the text of an ad, is not stable either. This way you know where to ask for a `data-testid`.
 3. **Compare.** The other ways to find the same element (label, placeholder, id, text) are listed from the most stable to the least. Each one is checked too.
-4. **Repair.** Each saved locator runs on the live page. For a broken one, plain code looks for the same role with a similar label, and picks it only when one element is clearly the best match.
+4. **Repair.** Each saved locator runs on the live page. For a broken one, plain code first tries the other locators that were saved for the same element: "Log in" became "Sign in", but its id is the same. Then it looks for the same role with a similar label, and picks it only when one element is clearly the best match.
 5. **Ask AI only when needed.** With `--ai`, Claude gets the ones that are left, such as "Log in" that became "Sign in". It can only choose from elements that are on the page, and "none" is a valid answer. This needs an `ANTHROPIC_API_KEY`.
 
 ## Limits
